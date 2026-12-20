@@ -272,13 +272,16 @@ void logData() {
 }
 
 void sendLinkMessage(JsonDocument &payload) {
-  payload["s"] = ++sequenceNum; // 9. Seq inside payload
+  // Envelope {"s":seq,"c":crc8(body),"m":body}, as specified in PROTOCOL.md
+  // and as already emitted/parsed by Brain B.
+  JsonDocument envelope;
+  envelope["s"] = ++sequenceNum;
   String body;
   serializeJson(payload, body);
-
-  // 8. HH:<payloadJson>\n framing
-  uint8_t crc = crc8((uint8_t*)body.c_str(), body.length());
-  LinkSerial.printf("%02X:%s\n", crc, body.c_str());
+  envelope["c"] = crc8((uint8_t*)body.c_str(), body.length());
+  envelope["m"] = payload;
+  serializeJson(envelope, LinkSerial);
+  LinkSerial.println();
 }
 
 void sendTelemetry() {
